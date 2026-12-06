@@ -1,18 +1,18 @@
 package model
 
 type Association struct {
-	Id           	int64	`db:"id"`
-	Source   		string	`db:"source"`
-	Target 			string	`db:"target"`
-	Count 			int64	`db:"count"`
+	Id     int64  `db:"id"`
+	Source string `db:"source"`
+	Target string `db:"target"`
+	Count  int64  `db:"count"`
 }
 
 type Node struct {
-	Id 				int64	`json:"id"`
-	Name 			string	`json:"name"`
-	SymbolSize 		int64 	`json:"symbolSize"`
-	Value 			int64 	`json:"value"`
-	Category 		int 	`json:"category"`
+	Id         int64  `json:"id"`
+	Name       string `json:"name"`
+	SymbolSize int64  `json:"symbolSize"`
+	Value      int64  `json:"value"`
+	Category   int    `json:"category"`
 }
 
 type Link struct {
@@ -25,6 +25,6 @@ type Category struct {
 }
 
 type AssociationValue struct {
-	Word string `db:"word"`
-	Count int64 `db:"count"`
+	Word  string `db:"word" json:"word"`
+	Count int64  `db:"count" json:"count"`
 }

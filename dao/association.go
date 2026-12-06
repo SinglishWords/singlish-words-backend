@@ -9,17 +9,17 @@ import (
 )
 
 const (
-	sqlGetAllAssociations = `SELECT * FROM association;`
-	sqlGetAssociationsBySource = `SELECT * FROM association WHERE source=? ORDER BY count DESC;`
+	sqlGetAllAssociations              = `SELECT * FROM association;`
+	sqlGetAssociationsBySource         = `SELECT * FROM association WHERE source=? ORDER BY count DESC;`
 	sqlGetBackwardAssociationsBySource = `SELECT * FROM association WHERE target=? ORDER BY count DESC;`
-	sqlGetAssociation = `SELECT * FROM association WHERE source=? AND target=?;`
-	sqlCountForwardAssociation = `SELECT COALESCE(SUM(count), 0) AS count FROM association WHERE target=?;`
-	sqlCountBackwardAssociation = `SELECT COALESCE(SUM(count), 0) AS count FROM association WHERE source=?;`
-	sqlInsertAssociation  = `INSERT INTO association 
+	sqlGetAssociation                  = `SELECT * FROM association WHERE source=? AND target=?;`
+	sqlCountForwardAssociation         = `SELECT COALESCE(SUM(count), 0) AS count FROM association WHERE target=?;`
+	sqlCountBackwardAssociation        = `SELECT COALESCE(SUM(count), 0) AS count FROM association WHERE source=?;`
+	sqlInsertAssociation               = `INSERT INTO association 
 						(source, target, count)
 						VALUES 
 						(:source, :target, :count);`
-	sqlUpdateAssociation  = `UPDATE association SET
+	sqlUpdateAssociation = `UPDATE association SET
 						count=?
 						WHERE source=? AND target=?;`
 	sqlSelectUniqueSourceAndTargets = `SELECT source as word FROM association UNION SELECT target FROM association;`
@@ -52,7 +52,6 @@ func (o AssociationDAO) GetBackwardAssociationsBySource(q string) ([]model.Assoc
 	log.Logger.Infof("Executing GetBackwardAssociationsBySource: %+v", associations)
 	return associations, err
 }
-
 
 func (o AssociationDAO) GetAssociation(q, associatedWord string) (*model.Association, error) {
 	db, _ := database.GetMySqlDB()
@@ -140,7 +139,7 @@ func (o AssociationDAO) IncrementAssociationBy(q string, associatedWord string, 
 }
 
 type Count struct {
-	N int64	`db:"count"`
+	N int64 `db:"count"`
 }
 
 // Result will be sorted by count descending
@@ -157,7 +156,7 @@ func (o AssociationDAO) CountForwardAssociations(words []string) ([]model.Associ
 	}
 
 	var associationValues []model.AssociationValue
-	err := db.Select(&associationValues, 
+	err := db.Select(&associationValues,
 		fmt.Sprintf(
 			// No need coalesce since if target does not exist, it won't be included in the result
 			"SELECT target AS word, SUM(count) AS count FROM association WHERE target in (%s) GROUP BY target ORDER BY count DESC;",
@@ -182,7 +181,7 @@ func (o AssociationDAO) CountBackwardAssociations(words []string) ([]model.Assoc
 	}
 
 	var associationValues []model.AssociationValue
-	err := db.Select(&associationValues, 
+	err := db.Select(&associationValues,
 		fmt.Sprintf(
 			// No need coalesce since if source does not exist, it won't be included in the result
 			"SELECT source AS word, SUM(count) AS count FROM association WHERE source in (%s) GROUP BY source ORDER BY count DESC;",
@@ -216,5 +215,55 @@ func (o AssociationDAO) GetAll() ([]model.Association, error) {
 	var associations []model.Association
 	err := db.Select(&associations, sqlGetAllAssociations)
 	log.Logger.Infof("Executing GetAll: %d associations", len(associations))
+	return associations, err
+}
+
+// GetDirectForwardAssociations returns words directly associated
+// with the queried word, ordered by frequency descending.
+func (o AssociationDAO) GetDirectForwardAssociations(
+	word string,
+) ([]model.AssociationValue, error) {
+	db, _ := database.GetMySqlDB()
+	if db == nil {
+		log.Logger.Error("Cannot connect to mysql database.")
+		return nil, notConnectedError{}
+	}
+
+	var associations []model.AssociationValue
+
+	err := db.Select(
+		&associations,
+		`SELECT target AS word, count
+         FROM association
+         WHERE source = ?
+         ORDER BY count DESC, target ASC;`,
+		word,
+	)
+
+	return associations, err
+}
+
+// GetDirectBackwardAssociations returns words that directly
+// associate to the queried word, ordered by frequency descending.
+func (o AssociationDAO) GetDirectBackwardAssociations(
+	word string,
+) ([]model.AssociationValue, error) {
+	db, _ := database.GetMySqlDB()
+	if db == nil {
+		log.Logger.Error("Cannot connect to mysql database.")
+		return nil, notConnectedError{}
+	}
+
+	var associations []model.AssociationValue
+
+	err := db.Select(
+		&associations,
+		`SELECT source AS word, count
+         FROM association
+         WHERE target = ?
+         ORDER BY count DESC, source ASC;`,
+		word,
+	)
+
 	return associations, err
 }

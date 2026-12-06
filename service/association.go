@@ -16,7 +16,7 @@ func normalizeNodeSize(nodes []model.Node) {
 	var node *model.Node
 	for i := range nodes {
 		node = &nodes[i]
-		node.SymbolSize = int64(math.Log2(float64(node.SymbolSize)) * 5 + (10 / (math.Log2(float64(node.SymbolSize) + 1))))
+		node.SymbolSize = int64(math.Log2(float64(node.SymbolSize))*5 + (10 / (math.Log2(float64(node.SymbolSize) + 1))))
 	}
 }
 
@@ -24,7 +24,7 @@ func marshalForwardAssociations(set map[string]int, associations []model.Associa
 	nodes := make([]model.Node, 0, len(associations))
 	links := make([]model.Link, 0, len(associations))
 	ids := make(map[string]int64)
-	
+
 	words := make([]string, len(set))
 	var i int64 = 0
 	for word := range set {
@@ -48,7 +48,7 @@ func marshalForwardAssociations(set map[string]int, associations []model.Associa
 		}
 	}
 	if !found {
-		associationsValue = append(associationsValue, model.AssociationValue{ Word: queriedWord, Count: 0 })
+		associationsValue = append(associationsValue, model.AssociationValue{Word: queriedWord, Count: 0})
 	}
 
 	communities, cm, err := CreateCommunityListAndMap(words)
@@ -91,7 +91,7 @@ func marshalBackwardAssociations(set map[string]int, associations []model.Associ
 	}
 
 	// Given a word x, the value of x is the number of times the forward association x -> ...
-	// comes up. 
+	// comes up.
 	associationsValue, err := associationDAO.CountBackwardAssociations(words)
 	if err != nil {
 		return nil, err
@@ -106,7 +106,7 @@ func marshalBackwardAssociations(set map[string]int, associations []model.Associ
 		}
 	}
 	if !found {
-		associationsValue = append(associationsValue, model.AssociationValue{ Word: queriedWord, Count: 0 })
+		associationsValue = append(associationsValue, model.AssociationValue{Word: queriedWord, Count: 0})
 	}
 
 	communities, cm, err := CreateCommunityListAndMap(words)
@@ -180,9 +180,9 @@ func createSetAndBackwardNeighbors(associations []model.Association) (map[string
 }
 
 type Visualisation struct {
-	Nodes 		[]model.Node `json:"nodes"`
-	Links 		[]model.Link `json:"links"`
-	Categories 	[]model.Category `json:"categories"`
+	Nodes      []model.Node     `json:"nodes"`
+	Links      []model.Link     `json:"links"`
+	Categories []model.Category `json:"categories"`
 }
 
 // Get all associations where source in [...neighbors]
@@ -288,4 +288,28 @@ func GetSetAndBackwardAssociations(word string) (map[string]int, []model.Associa
 
 func IncrementAssociationCount(q string, associatedWord string, inc int64) error {
 	return associationDAO.IncrementAssociationBy(q, associatedWord, inc)
+}
+
+// GetDirectForwardAssociations returns the direct associations
+// originating from the queried word, ordered by frequency.
+func GetDirectForwardAssociations(word string) ([]model.AssociationValue, error) {
+	associations, err := associationDAO.GetDirectForwardAssociations(word)
+	if err != nil {
+		log.Logger.Error(err)
+		return nil, err
+	}
+
+	return associations, nil
+}
+
+// GetDirectBackwardAssociations returns the direct associations
+// pointing to the queried word, ordered by frequency.
+func GetDirectBackwardAssociations(word string) ([]model.AssociationValue, error) {
+	associations, err := associationDAO.GetDirectBackwardAssociations(word)
+	if err != nil {
+		log.Logger.Error(err)
+		return nil, err
+	}
+
+	return associations, nil
 }

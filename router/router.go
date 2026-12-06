@@ -43,6 +43,8 @@ func InitRouter(g *gin.Engine) *gin.Engine {
 		v1.GET("/associations/backward/:word", responseWrapper(association.GetBackwardAssociations))
 		v1.GET("/associations/backward/:word/download", association.DownloadBacwardAssociations)
 		v1.GET("/associations/random", responseWrapper(association.GetRandomWordAssociations))
+		v1.GET("/associations/direct/forward/:word", responseWrapper(association.GetDirectForwardAssociations))
+		v1.GET("/associations/direct/backward/:word", responseWrapper(association.GetDirectBackwardAssociations))
 	}
 
 	return g
