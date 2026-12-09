@@ -12,6 +12,7 @@ var associationDAO = dao.AssociationDAO{}
 var questionDAO = dao.QuestionDAO{}
 var communityDAO = dao.CommunityDAO{}
 var respondentDAO = dao.RespondentDAO{}
+var externalDAO = dao.ExternalDAO{}
 
 // Reference: https://www.rapid7.com/blog/post/2016/08/04/build-a-simple-cli-tool-with-golang
 func main() {
@@ -20,6 +21,10 @@ func main() {
     cleanAnswersCommand := flag.NewFlagSet("clean-answers", flag.ExitOnError)
     detectCategoriesCommand := flag.NewFlagSet("detect-categories", flag.ExitOnError)
     migrateAgeCommand := flag.NewFlagSet("migrate-age", flag.ExitOnError)
+    importExternalCountsCommand := flag.NewFlagSet("import-external-counts", flag.ExitOnError)
+    externalFile := importExternalCountsCommand.String("file", "", "CSV with columns cue,response,n")
+    externalTotals := importExternalCountsCommand.String("totals", "", "optional CSV with columns cue,respondents")
+    externalPerRespondent := importExternalCountsCommand.Float64("responses-per-respondent", 3, "used to estimate respondents per cue when -totals is not given")
 
     // Verify that a subcommand has been provided
     // os.Arg[0] is the main command
@@ -42,6 +47,8 @@ func main() {
         detectCategoriesCommand.Parse(os.Args[2:])
     case "migrate-age":
         migrateAgeCommand.Parse(os.Args[2:])
+    case "import-external-counts":
+        importExternalCountsCommand.Parse(os.Args[2:])
     default:
         flag.PrintDefaults()
         os.Exit(1)
@@ -61,6 +68,9 @@ func main() {
     }
     if migrateAgeCommand.Parsed() {
         err = migrateAge()
+    }
+    if importExternalCountsCommand.Parsed() {
+        err = importExternalCounts(*externalFile, *externalTotals, *externalPerRespondent)
     }
 
 	if err != nil {

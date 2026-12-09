@@ -6,6 +6,7 @@ import (
 	"singlishwords/controller/apiv1/answer"
 	"singlishwords/controller/apiv1/association"
 	"singlishwords/controller/apiv1/email"
+	"singlishwords/controller/apiv1/external"
 	"singlishwords/controller/apiv1/question"
 	"singlishwords/controller/apiv1/respondent"
 	"singlishwords/middleware"
@@ -43,6 +44,7 @@ func InitRouter(g *gin.Engine) *gin.Engine {
 		v1.GET("/associations/backward/:word", responseWrapper(association.GetBackwardAssociations))
 		v1.GET("/associations/backward/:word/download", association.DownloadBacwardAssociations)
 		v1.GET("/associations/random", responseWrapper(association.GetRandomWordAssociations))
+		v1.POST("/external-counts", responseWrapper(external.PostExternalCounts))
 	}
 
 	return g
